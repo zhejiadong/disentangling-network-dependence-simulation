@@ -4,6 +4,10 @@
 # Include an intercept column in D when required; whitening transforms it too.
 # Fit lm.fit(D_whitened, Y_whitened) without adding another intercept.
 # d is the covariance polynomial degree.
+if (!requireNamespace("numDeriv", quietly = TRUE)) {
+  install.packages("numDeriv", repos = "https://cloud.r-project.org")
+}
+
 prepare_spectral <- function(input) {
   eigen_A <- eigen(input$A, symmetric = TRUE)
 
@@ -364,7 +368,7 @@ fit_joint_finite <- function(
     # Symmetric whitening in the original observation coordinates.
     Y_whitened = as.numeric(U %*% (Y_rot / sqrt(variance_values))),
     D_whitened = U %*% (D_rot / sqrt(variance_values)),
-    # Retain the full joint covariance, not a redesigned uncertainty estimate.
+    # Full joint covariance matrix.
     full_vcov = full_vcov,
     conditional_vcov = conditional_vcov,
     coefficient_se = setNames(

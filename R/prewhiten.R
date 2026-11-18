@@ -27,8 +27,7 @@ constrain_variance_params <- function(params, eigenvalues, margin = 0.01) {
   params
 }
 
-make_mle_objective <- function(adjacency) {
-  eigen_decomposition <- eigen(adjacency)
+make_mle_objective <- function(adjacency, eigen_decomposition = eigen(adjacency)) {
   eigenvalues <- eigen_decomposition$values
   eigenvectors <- eigen_decomposition$vectors
 
@@ -49,10 +48,10 @@ make_mle_objective <- function(adjacency) {
   }
 }
 
-estimate_mle_prewhiten_vectors <- function(adjacency, x, y, initial_values = NULL) {
-  popn <- nrow(adjacency)
-  eigenvalues <- eigen(adjacency)$values
-  objective <- make_mle_objective(adjacency)
+estimate_mle_prewhiten_vectors <- function(adjacency, x, y, initial_values = NULL, eig = eigen(adjacency)) {
+  U <- eig$vectors
+  eigenvalues <- eig$values
+  objective <- make_mle_objective(adjacency, eig)
 
   if (is.null(initial_values)) {
     initial_values <- runif(3, c(0.01, 0.01, 0.01), max = c(1, 0.5, 0.5))
@@ -80,12 +79,16 @@ estimate_mle_prewhiten_vectors <- function(adjacency, x, y, initial_values = NUL
   coef_x <- constrain_variance_params(fit_x$par, eigenvalues)
   coef_y <- constrain_variance_params(fit_y$par, eigenvalues)
 
-  cov_x <- coef_x[1] * diag(popn) + coef_x[2] * adjacency + coef_x[3] * adjacency %*% adjacency
-  cov_y <- coef_y[1] * diag(popn) + coef_y[2] * adjacency + coef_y[3] * adjacency %*% adjacency
+  # V is a polynomial in A: use the same eigenvectors, without decomposing V.
+  whiten <- function(coef, z) {
+    v <- coef[1] + coef[2] * eigenvalues + coef[3] * eigenvalues^2
+    if (any(!is.finite(v) | v <= 0)) stop("Invalid covariance eigenvalues.")
+    as.numeric(U %*% (crossprod(U, z) / sqrt(v)))
+  }
 
   list(
-    covariate_pre = pre_whiten(cov_x, x),
-    outcome_pre = pre_whiten(cov_y, y),
+    covariate_pre = whiten(coef_x, x),
+    outcome_pre = whiten(coef_y, y),
     est_coef_x = coef_x,
     est_coef_y = coef_y
   )

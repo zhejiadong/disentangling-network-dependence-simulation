@@ -1,47 +1,30 @@
 # Disentangling network dependence among multiple variables
 
-R code for the [paper](https://arxiv.org/abs/2506.20974). Install dependencies once:
+Start R in the folder containing this README. The two parts run independently.
+
+## 1. Reproduce figures and Table 1 in the [paper](https://arxiv.org/abs/2506.20974)
 
 ```r
-install.packages(c("igraph", "sna", "energy", "ape", "numDeriv"))
+source("illustrations/01_figures.R", chdir = TRUE)    # Figures 1 and 2
 ```
 
-## Simulation
-
-Run from the repository root:
+The PDFs are in `illustrations/figures/`. For Table 1, run these steps in order:
 
 ```r
-setwd("simulation")
-source("01_generate_data.R")
-source("02_run_analysis.R")
-source("03_make_table.R")
-setwd("..")
+source("simulation/01_generate_data.R", chdir = TRUE) # Generate six simulation settings
+source("simulation/02_run_analysis.R", chdir = TRUE)  # Fit the methods
+source("simulation/03_make_table.R", chdir = TRUE)    # Summarize rejection proportions
 ```
 
-Results are saved in `simulation/results/`; the summary table is `simulation/results/table1.csv`.
+The default is 500 replications per setting.
 
-## FHS application
-
-Run from the repository root:
+## 2. Apply pre-whitening with the covariance structure d=2 to one synthetic cohort
 
 ```r
-setwd("fhs_application")
-source("01_prepare_data.R")
-source("02_analysis.R")
-source("03_tables.R")
-setwd("..")
+source("examples/run_analysis.R")
 ```
 
-FHS data are not included.
+The script generates and plots an artificial familial network. It generates (synthetic) network-dependent BMI, age, sex and systolic blood pressure, then a height-indexed left ventricular mass outcome. 
 
-## Illustrations
-
-Run from the repository root:
-
-```r
-setwd("illustrations")
-source("01_figures.R")
-setwd("..")
-```
-
-Figures are saved in `illustrations/figures/`.
+The final block calls `fit()` in `R/fit.R` to perform pre-whitening with the covariance structure d=2 as in the FHS data application. The console compares the BMI coefficient, standard error and 95% interval from both the pre-whitening appraoch and the network autocorrelation model.
+To use another data, replace the generation part with a symmetric adjacency matrix `A` and a dataframe `dat`.

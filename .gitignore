@@ -29,3 +29,6 @@ figures/
 *.gz
 *.tgz
 *.7z
+# Explicit artificial example only; all other CSV/data exclusions remain.
+!/examples/synthetic/nodes.csv
+!/examples/synthetic/edges.csv

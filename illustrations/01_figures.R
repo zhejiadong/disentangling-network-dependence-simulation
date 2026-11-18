@@ -1,5 +1,9 @@
 # Figure 1 (six panels) and Figure 2 (true vs sample t=1).
 # Run from illustrations/. All networks here are synthetic.
+if (!requireNamespace("igraph", quietly = TRUE)) {
+  install.packages("igraph", repos = "https://cloud.r-project.org")
+}
+
 popn <- 10L
 edges <- 15L
 graph_seed <- 124L
@@ -19,7 +23,7 @@ A <- as.matrix(igraph::as_adjacency_matrix(graph,sparse=FALSE))
 Geodesic <- igraph::distances(graph)
 B <- k*A + alpha*diag(popn)
 True_t1 <- B %*% t(B) + noise_sd^2*diag(popn)
-# Explicit new Monte Carlo stream: historical intermediate RNG states are unavailable.
+# Set the seed for the Monte Carlo draws.
 # Rows are independent replicates. Updating all rows together preserves the process law.
 set.seed(simulation_seed)
 Y0_t1 <- matrix(rnorm(n_sim*popn),nrow=n_sim)

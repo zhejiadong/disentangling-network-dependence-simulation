@@ -1,3 +1,7 @@
+if (!requireNamespace("energy", quietly = TRUE)) {
+  install.packages("energy", repos = "https://cloud.r-project.org")
+}
+
 summarize_association <- function(covariate, outcome) {
   if (!is.matrix(covariate) || !is.matrix(outcome) ||
       !identical(dim(covariate), dim(outcome)) || nrow(covariate) == 0L) {

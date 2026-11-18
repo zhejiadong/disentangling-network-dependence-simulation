@@ -1,3 +1,7 @@
+if (!requireNamespace("sna", quietly = TRUE)) {
+  install.packages("sna", repos = "https://cloud.r-project.org")
+}
+
 estimate_lnam <- function(adjacency, x, y) {
   sna::lnam(y, x = x, W1 = adjacency)
 }

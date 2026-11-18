@@ -1,3 +1,7 @@
+if (!requireNamespace("igraph", quietly = TRUE)) {
+  install.packages("igraph", repos = "https://cloud.r-project.org")
+}
+
 make_erdos_renyi_network <- function(popn = 500, edges = 500, seed = 321) {
   set.seed(seed)
   graph <- igraph::sample_gnm(popn, edges)
