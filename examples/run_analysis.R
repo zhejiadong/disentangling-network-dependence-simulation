@@ -36,20 +36,21 @@ dat <- data.frame(id = id, age = 50 + 9 * network_draw(),
                   female = as.integer(network_draw() > 0))
 dat$bmi <- 26 + 0.06 * (dat$age - 50) + 3 * network_draw()
 dat$sbp <- 120 + 0.4 * (dat$age - 50) + 0.8 * (dat$bmi - 26) + 9 * network_draw()
-# Height-indexed LVM is the outcome. The illustrative adjusted BMI slope is 2.
+
+# Height-indexed LVM is the outcome. The adjusted BMI coefficient is 2.
 # Independent errors filtered through I + 0.22 A have degree-two covariance.
 z <- rnorm(n)
 dat$lvm_height <- 85 + 2 * (dat$bmi - 26) + 0.3 * (dat$age - 50) -
   7 * dat$female + 0.2 * (dat$sbp - 120) + 9 * as.numeric(z + 0.22 * A %*% z)
 
-# 3. With your own data, start here: align the rows of dat with both axes of A.
-# The joint likelihood estimates the adjusted mean and network covariance together.
+# 3. Estimate the association between BMI and height-indexed LVM.
+# Match the participant order in A and dat. Include the intercept in D.
 stopifnot(identical(dat$id, rownames(A)), identical(dat$id, colnames(A)))
 D <- model.matrix(~ bmi + age + female + sbp, data = dat)
-result <- fit(list(A = A, D = D, Y = dat$lvm_height,
-                             beta_column = match("bmi", colnames(D))))
+# BMI is the second column of D, after the intercept.
+result <- fit(A = A, D = D, Y = dat$lvm_height, beta_column = 2)
 
-# Compare with an outcome-lag NAM using the same participants, design and network.
+# Fit the network autocorrelation model (NAM) with the same design and network.
 if (!requireNamespace("sna", quietly = TRUE)) {
   install.packages("sna", repos = "https://cloud.r-project.org")
 }

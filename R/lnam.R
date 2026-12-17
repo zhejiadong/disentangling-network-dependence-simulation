@@ -2,46 +2,34 @@ if (!requireNamespace("sna", quietly = TRUE)) {
   install.packages("sna", repos = "https://cloud.r-project.org")
 }
 
-estimate_lnam <- function(adjacency, x, y) {
-  sna::lnam(y, x = x, W1 = adjacency)
+# Evaluate the joint information without differencing across singularities of I - rho A.
+nam_beta_se <- function(fit, x, Ay, lambda) {
+  rho <- as.numeric(fit$rho1)
+  variance <- as.numeric(fit$sigmasq)
+  Z <- cbind(x, Ay)
+  info <- crossprod(Z) / variance
+  info[2, 2] <- info[2, 2] + sum((lambda / (1 - rho * lambda))^2)
+  cross <- as.numeric(crossprod(Z, fit$disturbances)) / variance^2
+  info <- rbind(cbind(info, cross), c(cross, length(x) / (2 * variance^2)))
+  sqrt(chol2inv(chol(info))[1, 1])
 }
 
-estimate_lnam_prewhiten_vectors <- function(adjacency, x, y) {
-  popn <- nrow(adjacency)
-  identity_matrix <- diag(popn)
+estimate_lnam_prewhiten_vectors <- function(adjacency, x, y, eig = eigen(adjacency)) {
+  # Test the coefficient of X in the NAM for Y given X.
+  fit <- sna::lnam(y, x = x, W1 = adjacency)
+  se <- nam_beta_se(fit, x, as.numeric(adjacency %*% y), eig$values)
+  t_value <- fit$beta / se
+  lnam_p <- 2 * pt(abs(t_value), fit$df.residual, lower.tail = FALSE)
 
-  fit <- estimate_lnam(adjacency, x, y)
-  rho_est <- stats::coef(fit)[2]
-  beta_est <- stats::coef(fit)[1]
-  t_value <- fit$beta / fit$beta.se
-  lnam_p <- 2 * stats::pt(abs(t_value), fit$df.residual, lower.tail = FALSE)
+  # For pre-whitening, fit a separate NAM to each variable without covariates.
+  # The inverse square root has eigenvalues |1 - rho * lambda| / sigma.
+  whiten <- function(z) {
+    model <- sna::lnam(z, W1 = adjacency)
+    weights <- abs(1 - as.numeric(model$rho1) * eig$values) / as.numeric(model$sigma)
+    stopifnot(all(is.finite(weights)), all(weights > 0))
+    as.numeric(eig$vectors %*% (weights * crossprod(eig$vectors, z)))
+  }
 
-  fit_x <- sna::lnam(x, W1 = adjacency)
-  fit_y <- sna::lnam(y, W1 = adjacency)
-  rho_est_x <- as.numeric(fit_x$rho1)
-  rho_est_y <- as.numeric(fit_y$rho1)
-  estimated_variance_x <-
-    solve(identity_matrix - rho_est_x * adjacency) %*%
-    solve(identity_matrix - rho_est_x * adjacency) *
-    as.numeric(fit_x$sigmasq)
-  estimated_variance_y <-
-    solve(identity_matrix - rho_est_y * adjacency) %*%
-    solve(identity_matrix - rho_est_y * adjacency) *
-    as.numeric(fit_y$sigmasq)
-
-  list(
-    covariate_pre = pre_whiten(estimated_variance_x, x),
-    outcome_pre = pre_whiten(estimated_variance_y, y),
-    beta = beta_est,
-    rho = rho_est,
-    lnam_p = lnam_p
-  )
-}
-
-estimate_lnam_prewhiten <- function(adjacency, simulation) {
-  estimate_lnam_prewhiten_vectors(
-    adjacency = adjacency,
-    x = simulation$covariate[[2]],
-    y = simulation$outcome[[2]]
-  )
+  list(covariate_pre = whiten(x), outcome_pre = whiten(y),
+       beta = coef(fit)[1], rho = coef(fit)[2], lnam_p = lnam_p)
 }
