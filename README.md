@@ -1,6 +1,6 @@
 # Disentangling network dependence among multiple variables
 
-R code for the [paper](https://arxiv.org/abs/2506.20974).
+R code for [Disentangling network dependence among multiple variables](https://arxiv.org/abs/2506.20974).
 
 ## Simulation study (Table 1)
 
