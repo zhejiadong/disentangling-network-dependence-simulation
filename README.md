@@ -1,6 +1,7 @@
 # Disentangling network dependence among multiple variables
 
-R code for [Disentangling network dependence among multiple variables](https://arxiv.org/abs/2506.20974).
+R code for [Accounting for shared network dependence in
+association studies](https://arxiv.org/abs/2506.20974).
 
 ## Simulation study (Table 1)
 
